@@ -265,6 +265,14 @@ describe('Color.js', () => {
         expect(color.b).toBeCloseTo(255, 0)
         expect(color.toHex()).toBe('#ffffff')
       })
+
+      it('rounds half integer channels instead of truncating them', () => {
+        // The exact value of these channels is 127.5 but floating point math
+        // produces 127.49999999999989 which must still round up to 128
+        expect(new Color(270, 100, 50, 'hsl').toHex()).toBe('#8000ff')
+        expect(new Color(210, 100, 50, 'hsl').toHex()).toBe('#0080ff')
+        expect(new Color(30, 100, 50, 'hsl').toHex()).toBe('#ff8000')
+      })
     })
 
     // This conversion is pretty lossy

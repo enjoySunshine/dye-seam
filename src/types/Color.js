@@ -14,8 +14,14 @@ function sixDigitHex(hex) {
     : hex
 }
 
+// Round to the nearest integer while absorbing the floating point error that
+// e.g. turns the mathematically exact value 127.5 into 127.49999999999989
+function roundComponent(component) {
+  return Math.round(component + 1e-9)
+}
+
 function componentHex(component) {
-  const integer = Math.round(component)
+  const integer = roundComponent(component)
   const bounded = Math.max(0, Math.min(255, integer))
   const hex = bounded.toString(16)
   return hex.length === 1 ? '0' + hex : hex
@@ -64,6 +70,20 @@ function hueToRgb(p, q, t) {
   if (t < 1 / 2) return q
   if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
   return p
+}
+
+// Interpolate two hues along the shortest arc of the color wheel
+export function interpolateHue(from, to, pos) {
+  let delta = (to - from) % 360
+
+  if (delta > 180) {
+    delta -= 360
+  } else if (delta < -180) {
+    delta += 360
+  }
+
+  const hue = (from + delta * pos) % 360
+  return hue < 0 ? hue + 360 : hue
 }
 
 export default class Color {
@@ -439,8 +459,8 @@ export default class Color {
 
   _clamped() {
     const { _a, _b, _c } = this.rgb()
-    const { max, min, round } = Math
-    const format = (v) => max(0, min(round(v), 255))
+    const { max, min } = Math
+    const format = (v) => max(0, min(roundComponent(v), 255))
     return [_a, _b, _c].map(format)
   }
 

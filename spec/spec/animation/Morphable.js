@@ -96,6 +96,49 @@ describe('Morphable.js', () => {
       expect(morpher.at(0.5).toHex()).toBe('#808080')
     })
 
+    it('interpolates the hsl hue along the shortest arc of the color wheel', () => {
+      // 350 -> 10 crosses the 0 degree seam and must travel the 20 degree
+      // short arc through red, not the 340 degree long arc through cyan
+      const magentaRed = new Color(350, 100, 50, 'hsl')
+      const orangeRed = new Color(10, 100, 50, 'hsl')
+      const morpher = magentaRed.to(orangeRed)
+
+      expect(morpher.at(0).toHex()).toBe('#ff002b')
+      expect(morpher.at(0.5).toHex()).toBe('#ff0000')
+      expect(morpher.at(1).toHex()).toBe('#ff2b00')
+    })
+
+    it('takes the short arc when interpolating red to blue in hsl', () => {
+      const red = new Color(0, 100, 50, 'hsl')
+      const blue = new Color(240, 100, 50, 'hsl')
+
+      expect(red.to(blue).at(0.5).toHex()).toBe('#ff00ff')
+      expect(blue.to(red).at(0.5).toHex()).toBe('#ff00ff')
+    })
+
+    it('takes the short arc for desaturated hsl colors as well', () => {
+      const red = new Color(0, 50, 40, 'hsl')
+      const blue = new Color(240, 50, 40, 'hsl')
+
+      expect(red.to(blue).at(0.5).toHex()).toBe('#993399')
+    })
+
+    it('keeps plain component interpolation for non wrapping hsl transitions', () => {
+      const red = new Color(0, 100, 50, 'hsl')
+      const yellow = new Color(60, 100, 50, 'hsl')
+      const morpher = red.to(yellow)
+
+      expect(morpher.at(0.5).toHex()).toBe('#ff8000')
+      expect(morpher.at(1).toHex()).toBe('#ffff00')
+    })
+
+    it('keeps rgb hex interpolation untouched', () => {
+      const morpher = new Color('#ff0000').to('#0000ff')
+
+      expect(morpher.at(0.5).toHex()).toBe('#800080')
+      expect(morpher.at(1).toHex()).toBe('#0000ff')
+    })
+
     it('Creates a morphable out of an Box', () => {
       const morpher = new Box(1, 2, 3, 4).to([5, 6, 7, 8])
 

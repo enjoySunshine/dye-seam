@@ -9,8 +9,9 @@ import './modules/optional/transform.js'
 
 import { extend, makeInstance } from './utils/adopter.js'
 import { getMethodNames, getMethodsFor } from './utils/methods.js'
+import { Ease } from './animation/Controller.js'
 import Box from './types/Box.js'
-import Color from './types/Color.js'
+import Color, { interpolateHue } from './types/Color.js'
 import Container from './elements/Container.js'
 import Defs from './elements/Defs.js'
 import Dom from './elements/Dom.js'
@@ -162,3 +163,28 @@ registerMorphableType([
 ])
 
 makeMorphable()
+
+// Interpolate the hue of hsl/lch colors along the shortest arc of the color
+// wheel instead of the long way around, while keeping every other component
+// on the standard stepper
+extend(Color, {
+  morph(from, to, pos, stepper = new Ease('-')) {
+    const values = from.map((value, index) =>
+      stepper.step(value, to[index], pos)
+    )
+
+    // Spring/PID steppers have no easing function so the raw position is used
+    const huePosition =
+      typeof stepper.ease === 'function' ? stepper.ease(pos) : pos
+
+    // The hue is the first component in hsl (h, s, l) and the third in lch
+    // (l, c, h)
+    if (from[4] === 'hsl') {
+      values[0] = interpolateHue(from[0], to[0], huePosition)
+    } else if (from[4] === 'lch') {
+      values[2] = interpolateHue(from[2], to[2], huePosition)
+    }
+
+    return this.fromArray(values)
+  }
+})
